@@ -105,3 +105,23 @@ jobs:
             echo "Fork still behind upstream after sync." >&2
             exit 1
           fi
+
+      - name: Maintain schedule activity
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+          git checkout -B "$BRANCH" "origin/$BRANCH"
+          marker=.github/upstream-sync-activity.txt
+          month=$(date -u +%Y-%m)
+          if [ ! -f "$marker" ] || [ "$(cat "$marker")" != "$month" ]; then
+            mkdir -p .github
+            printf '%s\n' "$month" > "$marker"
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -- "$marker"
+            git commit -m 'chore: maintain upstream sync schedule'
+            git push origin "HEAD:refs/heads/$BRANCH"
+          fi
